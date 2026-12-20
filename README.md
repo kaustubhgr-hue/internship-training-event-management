@@ -2,6 +2,8 @@
 
 A full-stack MERN app where students can browse college events and register for them, and an admin can add and remove events.
 
+**Live:** https://internship-training-event-managemen.vercel.app
+
 ## Screenshots
 
 | Home | Login |
@@ -29,6 +31,7 @@ A full-stack MERN app where students can browse college events and register for 
 - **Backend:** Node.js, Express
 - **Database:** MongoDB with Mongoose
 - **Login:** bcrypt for password hashing, JWT for tokens
+- **Hosting:** Vercel (frontend and backend), MongoDB Atlas (database)
 
 ## Run it locally
 
