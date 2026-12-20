@@ -1,4 +1,4 @@
-const API = "http://localhost:4000/api";
+const API = import.meta.env.DEV ? "http://localhost:4000/api" : "/api";
 
 export const getUser = () => JSON.parse(localStorage.getItem("user"));
 

@@ -40,7 +40,7 @@ function adminOnly(req, res, next) {
 app.post("/api/signup", async (req, res) => {
   const { name, email, password } = req.body;
   if (await User.findOne({ email })) return res.status(400).json({ message: "Email already registered" });
-  const role = email === process.env.ADMIN_EMAIL ? "admin" : "user";
+  const role = email && email === process.env.ADMIN_EMAIL ? "admin" : "user";
   await User.create({ name, email, password: await bcrypt.hash(password, 10), role });
   res.json({ message: "Signup successful" });
 });
@@ -73,6 +73,14 @@ app.post("/api/events/:id/register", auth, async (req, res) => {
   res.json({ message: "Registered" });
 });
 
-mongoose.connect(process.env.MONGO_URI).then(() => {
+// MONGODB_URI is set by Vercel, MONGO_URI comes from the local .env
+mongoose
+  .connect(process.env.MONGODB_URI || process.env.MONGO_URI)
+  .catch((err) => console.error("MongoDB connection failed:", err.message));
+
+// Vercel runs the exported app itself, so only listen on a port locally
+if (!process.env.VERCEL) {
   app.listen(process.env.PORT, () => console.log("Server running on port " + process.env.PORT));
-});
+}
+
+module.exports = app;
