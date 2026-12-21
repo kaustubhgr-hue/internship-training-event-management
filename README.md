@@ -93,6 +93,7 @@ event-management/
 │   └── src/
 │       ├── api.js       sends requests to the backend
 │       ├── App.jsx      navbar and page routes
+│       ├── components/  Ticket (one event card)
 │       └── pages/       Home, Login, Events, Admin
 └── screenshots/
 ```

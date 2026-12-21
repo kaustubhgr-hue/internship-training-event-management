@@ -23,17 +23,24 @@ export default function Login({ setUser }) {
     }
   }
 
+  function switchForm() {
+    setIsSignup(!isSignup);
+    setError("");
+  }
+
   return (
-    <form className="card" onSubmit={submit}>
-      <h2>{isSignup ? "Sign up" : "Login"}</h2>
-      {isSignup && <input name="name" placeholder="Name" onChange={change} required />}
-      <input name="email" type="email" placeholder="Email" onChange={change} required />
-      <input name="password" type="password" placeholder="Password" onChange={change} required />
-      {error && <p className="error">{error}</p>}
-      <button>{isSignup ? "Sign up" : "Login"}</button>
-      <p className="switch" onClick={() => setIsSignup(!isSignup)}>
-        {isSignup ? "Have an account? Login" : "New here? Sign up"}
-      </p>
-    </form>
+    <main className="narrow">
+      <form onSubmit={submit}>
+        <h1>{isSignup ? "Sign up" : "Log in"}</h1>
+        {isSignup && <label>Name<input name="name" autoComplete="name" onChange={change} required /></label>}
+        <label>Email<input name="email" type="email" autoComplete="email" onChange={change} required /></label>
+        <label>Password<input name="password" type="password" autoComplete={isSignup ? "new-password" : "current-password"} onChange={change} required /></label>
+        {error && <p className="error">{error}</p>}
+        <button>{isSignup ? "Sign up" : "Log in"}</button>
+        <button type="button" className="link" onClick={switchForm}>
+          {isSignup ? "Have an account? Log in" : "New here? Sign up"}
+        </button>
+      </form>
+    </main>
   );
 }

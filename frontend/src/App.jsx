@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
 import { getUser } from "./api";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -17,21 +17,18 @@ export default function App() {
   return (
     <>
       <nav>
-        <b>College Events</b>
-        <Link to="/">Home</Link>
-        <Link to="/events">Events</Link>
-        {user?.role === "admin" && <Link to="/admin">Admin</Link>}
-        {user ? <button onClick={logout}>Logout ({user.name})</button> : <Link to="/login">Login</Link>}
+        <Link to="/" className="logo">College Events</Link>
+        <NavLink to="/events">Events</NavLink>
+        {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
+        {user ? <button className="link" onClick={logout}>Log out</button> : <NavLink to="/login">Log in</NavLink>}
       </nav>
 
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login setUser={setUser} />} />
-          <Route path="/events" element={<Events user={user} />} />
-          <Route path="/admin" element={<Admin user={user} />} />
-        </Routes>
-      </main>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login setUser={setUser} />} />
+        <Route path="/events" element={<Events user={user} />} />
+        <Route path="/admin" element={<Admin user={user} />} />
+      </Routes>
     </>
   );
 }
