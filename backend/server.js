@@ -10,6 +10,32 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Opens the database connection once and reuses it. If it fails, the next request tries again.
+// MONGODB_URI is set by Vercel, MONGO_URI comes from the local .env
+let connection = null;
+function connectDB() {
+  if (!connection) {
+    connection = mongoose
+      .connect(process.env.MONGODB_URI || process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 })
+      .catch((err) => {
+        connection = null;
+        console.error("MongoDB connection failed:", err.message);
+        throw err;
+      });
+  }
+  return connection;
+}
+
+// Every request waits for the database before its route runs
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch {
+    return res.status(503).json({ message: "Can't reach the database. Please try again in a moment." });
+  }
+  next();
+});
+
 const User = mongoose.model("User", {
   name: String,
   email: { type: String, unique: true },
@@ -123,10 +149,11 @@ app.post("/api/events/:id/register", auth, async (req, res) => {
   res.json({ email: user.email, emailed });
 });
 
-// MONGODB_URI is set by Vercel, MONGO_URI comes from the local .env
-mongoose
-  .connect(process.env.MONGODB_URI || process.env.MONGO_URI)
-  .catch((err) => console.error("MongoDB connection failed:", err.message));
+// Send errors as JSON, because the frontend can't read Express's HTML error page
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ message: "Something went wrong. Please try again." });
+});
 
 // Vercel runs the exported app itself, so only listen on a port locally
 if (!process.env.VERCEL) {
