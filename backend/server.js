@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const cors = require("cors");
+const nodemailer = require("nodemailer");
 
 const app = express();
 app.use(cors());
@@ -20,8 +21,39 @@ const Event = mongoose.model("Event", {
   title: String,
   date: String,
   venue: String,
-  registered: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  registrations: [
+    {
+      user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      name: String,
+      regNo: String,
+      course: String,
+      className: String,
+    },
+  ],
 });
+
+const mailer = nodemailer.createTransport({
+  service: "gmail",
+  auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+});
+
+// Returns true if the email was sent. A failed email must not cancel the registration.
+async function sendConfirmation(to, name, event) {
+  if (!process.env.EMAIL_USER) return false;
+  const date = new Date(event.date).toLocaleDateString("en-IN", { dateStyle: "full", timeZone: "UTC" });
+  try {
+    await mailer.sendMail({
+      from: `College Events <${process.env.EMAIL_USER}>`,
+      to,
+      subject: `You're registered for ${event.title}`,
+      text: `Hi ${name},\n\nYou're registered for ${event.title}.\n\nDate: ${date}\nVenue: ${event.venue}\n\nSee you there!\nCollege Events`,
+    });
+    return true;
+  } catch (err) {
+    console.error("Email failed:", err.message);
+    return false;
+  }
+}
 
 function auth(req, res, next) {
   try {
@@ -55,7 +87,12 @@ app.post("/api/login", async (req, res) => {
 });
 
 app.get("/api/events", async (req, res) => {
-  res.json(await Event.find().populate("registered", "name").sort("date"));
+  // Public list, so it leaves out the students' details
+  res.json(await Event.find().select("title date venue registrations.user").sort("date"));
+});
+
+app.get("/api/admin/events", auth, adminOnly, async (req, res) => {
+  res.json(await Event.find().populate("registrations.user", "email").sort("date"));
 });
 
 app.post("/api/events", auth, adminOnly, async (req, res) => {
@@ -69,8 +106,21 @@ app.delete("/api/events/:id", auth, adminOnly, async (req, res) => {
 });
 
 app.post("/api/events/:id/register", auth, async (req, res) => {
-  await Event.findByIdAndUpdate(req.params.id, { $addToSet: { registered: req.user.id } });
-  res.json({ message: "Registered" });
+  const { name, regNo, course, className } = req.body || {};
+  if (!name || !regNo || !course || !className) return res.status(400).json({ message: "Please fill in every field" });
+
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(401).json({ message: "Please log in" });
+
+  // Only matches if this user isn't in the list yet, so nobody can register twice
+  const event = await Event.findOneAndUpdate(
+    { _id: req.params.id, "registrations.user": { $ne: user._id } },
+    { $push: { registrations: { user: user._id, name, regNo, course, className } } }
+  );
+  if (!event) return res.status(400).json({ message: "You're already registered, or this event was removed" });
+
+  const emailed = await sendConfirmation(user.email, name, event);
+  res.json({ email: user.email, emailed });
 });
 
 // MONGODB_URI is set by Vercel, MONGO_URI comes from the local .env
